@@ -160,9 +160,9 @@ async function hyperliquid(asset: Asset) {
     c.getSpotAssetContexts(),
     c.getPerpAssetContexts(),
   ]);
-  const token = (id: number) => meta.tokens.find((t) => t.index === id)?.name;
+  const tokenName = (id: number) => meta.tokens.find((t) => t.index === id)?.name;
   const pair = meta.universe.find(
-    (u) => [asset, `U${asset}`].includes(token(u.tokens[0]) ?? "") && token(u.tokens[1]) === "USDC",
+    (u) => [asset, `U${asset}`].includes(tokenName(u.tokens[0]) ?? "") && tokenName(u.tokens[1]) === "USDC",
   );
   const spot = spots.find((s) => s.coin === pair?.name);
   const p = ctx[perps.universe.findIndex((u) => u.name === asset)];
