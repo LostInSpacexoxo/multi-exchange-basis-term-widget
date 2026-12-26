@@ -15,7 +15,7 @@ const quote = {
   asset: "BTC",
   currency: "USDT",
   spot: 100,
-  perp: { mark: 99, index: 100, fundingRate: -0.0001, intervalHours: 8 },
+  perp: { currency: "USDT", mark: 99, index: 100, fundingRate: -0.0001, intervalHours: 8 },
   dated: [
     { symbol: "next", price: 101, expiry: now + 365 * 24 * hour, currency: "USDT" },
     { symbol: "expired", price: 90, expiry: now, currency: "USDT" },

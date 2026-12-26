@@ -26,6 +26,7 @@ export interface Quote {
   currency: Currency;
   spot: number;
   perp: {
+    currency: Currency;
     mark: number;
     index: number;
     /** Signed fraction per funding interval */

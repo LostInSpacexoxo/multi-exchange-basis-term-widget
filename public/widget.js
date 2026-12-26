@@ -134,7 +134,7 @@
       opacity: 0.6,
     });
     dates.forEach((t, i) => {
-      if ((dates.length - 1 - i) % Math.ceil(54 / step) === 0)
+      if (i === 0 || (i * step >= 44 && (dates.length - 1 - i) % Math.ceil(50 / step) === 0))
         svg(plot, "text", { x: x(t), y: 231, "text-anchor": "middle" }, label(t));
     });
     const legend = node(parent, "div", undefined, "legend");
@@ -156,7 +156,14 @@
           stroke: "var(--panel)",
           "stroke-width": 1.5,
         });
-        svg(circle, "title", {}, `${names[venue]} · ${label(p.expiry)} · ${signed(p.basisBps)} bp`);
+        const details =
+          p.carryPct === undefined ? "" : ` · ${signed(p.carryPct)}% APR · ${p.regime}`;
+        svg(
+          circle,
+          "title",
+          {},
+          `${names[venue]} · ${p.symbol ?? label(p.expiry)} · ${signed(p.basisBps)} bp${details}`,
+        );
       }
       dot(node(legend, "span"), venue);
     }
@@ -188,7 +195,11 @@
       dot(venue, c.venue);
       node(venue, "small", c.currency);
       node(row, "td", price(c.spot));
-      node(row, "td", price(c.perp.mark)).title = `Index ${price(c.perp.index)}`;
+      node(
+        row,
+        "td",
+        price(c.perp.mark) + (c.perp.currency === c.currency ? "" : ` ${c.perp.currency}`),
+      ).title = `Index ${price(c.perp.index)} · ${c.perp.intervalHours}h funding`;
       function metric(n, unit = "") {
         node(
           row,

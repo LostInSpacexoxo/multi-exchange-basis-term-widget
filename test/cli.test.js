@@ -34,3 +34,22 @@ test("embed snippets and rejected inputs", async () => {
   ])
     await assert.rejects(run(...args));
 });
+test("serve binds loopback and serves SDK data on an automatically assigned port", async (t) => {
+  await fixtures(t);
+  const child = execFile(
+    process.execPath,
+    ["--import", "./test/offline.js", "dist/cli.js", "serve", "--port", "0"],
+    { timeout: 10000 },
+  );
+  t.after(() => child.kill());
+  const line = await new Promise((resolve, reject) => {
+    child.stdout.once("data", resolve);
+    child.once("exit", () => reject(new Error("Server failed to start")));
+  });
+  const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+  assert.ok(url);
+  const res = await fetch(new URL("api/basis?venues=coinbase", url));
+  const result = await res.json();
+  assert.equal(result.curves[0].currency, "USD");
+  assert.equal(result.curves[0].perp.currency, "USDC");
+});

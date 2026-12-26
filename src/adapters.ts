@@ -1,7 +1,7 @@
 import { FuturesClient as HtxFutures, SpotClient as HtxSpot } from "@siebly/htx-api";
 import { RestClient as Hyperliquid } from "@siebly/hyperliquid-api";
 import { DerivativesClient, SpotClient as KrakenSpot } from "@siebly/kraken-api";
-import { MainClient, USDMClient } from "binance";
+import { CoinMClient, MainClient, USDMClient } from "binance";
 import { RestClientV3 } from "bitget-api";
 import { RestClientV5 } from "bybit-api";
 import { CBAdvancedTradeClient, CBAdvancedTradeGlobalClient } from "coinbase-api";
@@ -33,11 +33,13 @@ function market(
   rate: unknown,
   hours: number,
   currency: Currency = "USDT",
+  perpCurrency: Currency = currency,
 ) {
   return {
     currency,
     spot: positive(number(spot)),
     perp: {
+      currency: perpCurrency,
       mark: positive(number(mark)),
       index: positive(number(index)),
       fundingRate: number(rate),
@@ -141,7 +143,7 @@ async function coinbase(asset: Asset) {
     ),
   ]);
   return {
-    ...market(spot.price, p.mark_price, p.index_price, p.funding_8h, 8, "USD"),
+    ...market(spot.price, p.mark_price, p.index_price, p.funding_8h, 8, "USD", "USDC"),
     ...strip(
       contracts?.products.flatMap((f) => {
         const d = f.future_product_details;
@@ -162,12 +164,14 @@ async function hyperliquid(asset: Asset) {
   ]);
   const tokenName = (id: number) => meta.tokens.find((t) => t.index === id)?.name;
   const pair = meta.universe.find(
-    (u) => [asset, `U${asset}`].includes(tokenName(u.tokens[0]) ?? "") && tokenName(u.tokens[1]) === "USDC",
+    (u) =>
+      [asset, `U${asset}`].includes(tokenName(u.tokens[0]) ?? "") &&
+      tokenName(u.tokens[1]) === "USDC",
   );
   const spot = spots.find((s) => s.coin === pair?.name);
   const p = ctx[perps.universe.findIndex((u) => u.name === asset)];
   return {
-    ...market(spot?.midPx ?? spot?.markPx, p?.markPx, p?.oraclePx, p?.funding, 1, "USDC"),
+    ...market(spot?.midPx ?? spot?.markPx, p?.markPx, p?.oraclePx, p?.funding, 1, "USDC", "USDT"),
     dated: [],
   };
 }
@@ -247,14 +251,18 @@ async function htx(asset: Asset) {
 }
 async function binance(asset: Asset) {
   const c = new USDMClient({}, network);
+  const coin = new CoinMClient({}, network);
   const symbol = `${asset}USDT`;
-  const [spot, marks, rates, info] = await Promise.all([
+  const [spot, marks, rates, info, coinInfo, coinPrices] = await Promise.all([
     new MainClient({}, network).getSymbolPriceTicker({ symbol }),
     c.getMarkPrice(),
     c.getFundingRates(),
     optional(c.getExchangeInfo()),
+    optional(coin.getExchangeInfo()),
+    optional(coin.getMarkPrice()),
   ]);
   const p = marks.find((t) => t.symbol === symbol);
+  const coinMarks = Array.isArray(coinPrices) ? coinPrices : [coinPrices];
   const hours = rates.find((r) => r.symbol === symbol)?.fundingIntervalHours ?? 8;
   return {
     ...market(
@@ -264,15 +272,24 @@ async function binance(asset: Asset) {
       p?.lastFundingRate,
       hours,
     ),
-    ...strip(
-      info?.symbols
-        .filter(
-          (f) => f.pair === symbol && f.contractType !== "PERPETUAL" && f.status === "TRADING",
-        )
-        .flatMap((f) =>
-          future(f.symbol, marks.find((t) => t.symbol === f.symbol)?.markPrice, f.deliveryDate),
-        ),
-    ),
+    dated: [
+      ...(info?.symbols ?? []).flatMap((f) =>
+        f.pair === symbol && f.contractType !== "PERPETUAL" && f.status === "TRADING"
+          ? future(f.symbol, marks.find((t) => t.symbol === f.symbol)?.markPrice, f.deliveryDate)
+          : [],
+      ),
+      ...(coinInfo?.symbols ?? []).flatMap((f) =>
+        f.pair === `${asset}USD` && f.contractType !== "PERPETUAL" && f.contractStatus === "TRADING"
+          ? future(
+              f.symbol,
+              coinMarks.find((t) => t?.symbol === f.symbol)?.markPrice,
+              f.deliveryDate,
+              "USD",
+            )
+          : [],
+      ),
+    ],
+    ...((!info || !coinInfo || !coinPrices) && { datedUnavailable: true }),
   };
 }
 async function bybit(asset: Asset) {
@@ -285,9 +302,9 @@ async function bybit(asset: Asset) {
   ]);
   const p = linear.result.list.find((t) => t.symbol === symbol);
   const dated = [...linear.result.list, ...(inverse?.result?.list ?? [])].flatMap((t) => {
-    const currency = t.symbol.startsWith(`${symbol}-`)
+    const currency = t.symbol.startsWith(symbol)
       ? "USDT"
-      : t.symbol.startsWith(`${asset}USDC-`)
+      : t.symbol.startsWith(`${asset}USDC`)
         ? "USDC"
         : t.symbol.startsWith(`${asset}USD`)
           ? "USD"

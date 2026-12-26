@@ -43,13 +43,10 @@ function table(data: Snapshot) {
     ],
   ];
   for (const { venue, spot, currency, perp, dated, datedUnavailable } of data.curves) {
-    for (const leg of [
-      { ...perp, symbol: "PERP", price: perp.mark, currency, expiry: 0 },
-      ...dated,
-    ]) {
+    for (const leg of [{ ...perp, symbol: "PERP", price: perp.mark, expiry: 0 }, ...dated]) {
       rows.push([
         venue,
-        leg.currency,
+        leg.currency === currency ? currency : `${currency}/${leg.currency}`,
         spot.toString(),
         leg.symbol,
         leg.price.toString(),
@@ -96,11 +93,13 @@ async function main() {
   const { values } = parseArgs({ args, options });
   const asset = parseAsset(values.asset ?? "BTC");
   if (cmd === "serve") {
-    const port = integer(values.port ?? "8787", 1, 65535);
+    const port = integer(values.port ?? "8787", 0, 65535);
     const server = createServer(createProxyHandler());
     server.listen(port, "127.0.0.1");
     await once(server, "listening");
-    console.log(`Basis monitor at http://127.0.0.1:${port}/`);
+    const address = server.address();
+    if (address && typeof address !== "string")
+      console.log(`Basis monitor at http://127.0.0.1:${address.port}/`);
     return;
   }
   if (cmd === "embed") {

@@ -35,6 +35,9 @@ test("isolates failed venues and optional contract listings", async (t) => {
   const result = await fetchSnapshot("BTC", ["gateio", "binance"]);
   assert.deepEqual(result.errors, ["gateio"]);
   assert.equal(result.curves[0].datedUnavailable, true);
-  assert.deepEqual(result.curves[0].dated, []);
+  assert.equal(result.curves[0].dated[0].currency, "USD");
+  assert.equal(result.curves[0].dated[0].price, 103);
+  failures.add("/dapi/v1/exchangeInfo");
+  assert.deepEqual((await fetchQuote("binance")).dated, []);
   await assert.rejects(fetchQuote("unknown"));
 });

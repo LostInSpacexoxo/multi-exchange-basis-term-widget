@@ -98,6 +98,18 @@ const paths = {
       },
     ],
   },
+  "/dapi/v1/premiumIndex": [{ symbol: "BTCUSD_990627", markPrice: "103" }],
+  "/dapi/v1/exchangeInfo": {
+    symbols: [
+      {
+        symbol: "BTCUSD_990627",
+        pair: "BTCUSD",
+        contractType: "NEXT_QUARTER",
+        contractStatus: "TRADING",
+        deliveryDate: Date.UTC(2099, 5, 27, 8),
+      },
+    ],
+  },
   "/fapi/v1/fundingInfo": [{ symbol, fundingIntervalHours: 4 }],
   "/api/v5/market/ticker": okx({ last: spot }),
   "/api/v5/public/mark-price": okx({ markPx: "101" }),
