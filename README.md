@@ -7,7 +7,7 @@ npx multi-exchange-basis-term-widget serve
 
 Open [the monitor](http://127.0.0.1:8787/) or [the iframe demo](http://127.0.0.1:8787/demo).
 Use Node.js 22.18+ and a current browser. The registry commands require a published version.
-To install from GitHub after merge, use
+To install from GitHub, use
 
 ```sh
 npm install github:LostInSpacexoxo/multi-exchange-basis-term-widget
@@ -30,6 +30,23 @@ npx multi-exchange-basis-term-widget embed --asset BTC --theme dark
 - `watch` emits one complete NDJSON snapshot per poll. Omit `--count` to continue until interrupted. The default is 10 seconds, with a minimum of 5 seconds. CLI venue filters restrict SDK calls.
 - `serve` binds to IPv4 loopback. Port 0 selects a free port. Run the other commands in another terminal.
 - `embed` prints two snippets. Set `--origin` to the HTTP or HTTPS origin serving the widget, without a path. Loopback addresses refer to each viewer's own computer. For remote viewers use a trusted HTTPS origin and comply with browser mixed-content and local network restrictions.
+
+## Example output
+
+First lines of a keyless live snapshot on 26 December 2026:
+
+```sh
+npx multi-exchange-basis-term-widget snapshot --asset BTC --venues bybit,binance,okx
+```
+
+```text
+BTC 2026-12-26T20:23:26.880Z
+VENUE    CCY       SPOT      CONTRACT                 MARK/LAST       BASIS bp  CARRY %/yr  REGIME         EXPIRY UTC
+bybit    USDT      49397     PERP                     49374.59        -4.54     0.55        backwardation  –
+bybit    USDT      49397     BTCUSDT-01JAN27          49462.3         13.22     8.80        contango       2027-01-01T08:00:00.000Z
+bybit    USDT      49397     BTCUSDT-08JAN27          49403.8         1.38      0.40        contango       2027-01-08T08:00:00.000Z
+bybit    USDT      49397     BTCUSDT-15JAN27          49499.3         20.71     3.88        contango       2027-01-15T08:00:00.000Z
+```
 
 ## Embed
 
@@ -101,7 +118,7 @@ Carry is a simple ACT/365 percentage, from the long-spot, short-derivative persp
 
 ## SDK coverage
 
-This project uses the Siebly SDKs for consistent signing, reconnect handling, and TypeScript types. This widget uses their unsigned public REST methods. Availability varies by region and listing. The adapters use these market families.
+This project uses the Siebly SDKs because they are easy to use: they provide consistent signing, reconnect handling, and TypeScript types. This widget uses their unsigned public REST methods. Availability varies by region and listing. The adapters use these market families.
 
 | Venue ID | npm | GitHub | Market inputs |
 | --- | --- | --- | --- |
