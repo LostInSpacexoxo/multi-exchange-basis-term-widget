@@ -14,3 +14,7 @@ All ten clients normalize public responses. Missing dated markets still yield a 
 
 ## Test plan
 Test numeric edge cases and ranking, exercise real SDK clients against local fixtures, and test CLI, widget and HTTP behavior offline. Run strict typecheck, build, lint, tests, negative live gate and isolated tarball verification including a typed consumer.
+
+## Implementation scope
+- Support BTC and ETH as a bounded set across venues. Snapshot times are local UTC milliseconds. Use Coinbase Advanced Trade Global for USDC perpetuals and Advanced Trade for USD spot and listed expiries. Compare USD-family quotes at parity and document wrapped spot and currency risks.
+- The proxy shares one all-venue snapshot per asset across filtered views and SSE subscribers. Browser polling omits credentials and referrers. CLI watch and the proxy refresh at a minimum of five seconds.
